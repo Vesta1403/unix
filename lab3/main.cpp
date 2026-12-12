@@ -12,14 +12,14 @@ using namespace std;
 namespace fs = filesystem;
 
 //  читаем блоками по 8 КБ (не грузим файл в память)
-string compute_sha256(const fs::path& filepath) {
+string compute_sha1(const fs::path& filepath) {
     ifstream file(filepath, ios::binary);
     if (!file.is_open()) return "";
 
     EVP_MD_CTX* ctx = EVP_MD_CTX_new();
     if (!ctx) return "";
 
-    if (EVP_DigestInit_ex(ctx, EVP_sha256(), nullptr) != 1) {
+    if (EVP_DigestInit_ex(ctx, EVP_sha1(), nullptr) != 1) {
         EVP_MD_CTX_free(ctx);
         return "";
     }
@@ -58,8 +58,7 @@ void deduplicate_directory(const fs::path& target_dir) {
         return;
     }
 
-    // По размеру
-    unordered_map<uintmax_t, vector<fs::path>> files_by_size;
+    vector<fs::path> candidates;
 
     cout << "Сканирование директории: " << target_dir << endl;
 
@@ -67,43 +66,38 @@ void deduplicate_directory(const fs::path& target_dir) {
              target_dir, fs::directory_options::skip_permission_denied)) {
         
         if (entry.is_regular_file() && !entry.is_symlink()) {
-            files_by_size[entry.file_size()].push_back(entry.path());
+            candidates.push_back(entry.path());
         }
     }
 
     size_t replaced_count = 0;
 
-    for (const auto& [size, candidates] : files_by_size) {
-        if (candidates.size() < 2) continue;   // сравнивать не с чем
+    unordered_map<string, fs::path> seen_hashes;
 
-        // хэш первый 
-        unordered_map<string, fs::path> seen_hashes;
+    for (const auto& filepath : candidates) {
+        string hash = compute_sha1(filepath);
+        if (hash.empty()) continue;        // не смогли прочитать
 
-        for (const auto& filepath : candidates) {
-            string hash = compute_sha256(filepath);
-            if (hash.empty()) continue;        // не смогли прочитать
-
-            auto it = seen_hashes.find(hash);
-            if (it == seen_hashes.end()) {
-                seen_hashes[hash] = filepath;  // первый 
-                continue;
-            }
-            const fs::path& original = it->second;
-
-            // замена: link(tmp) + rename(tmp, filepath)
-            string tmp = filepath.string() + ".tmp.dedup";
-
-            if (::link(original.c_str(), tmp.c_str()) != 0) {
-                cerr << "link failed: " << filepath << endl;
-                continue;
-            }
-            if (::rename(tmp.c_str(), filepath.c_str()) != 0) {
-                ::unlink(tmp.c_str());
-                cerr << "rename failed: " << filepath << endl;
-                continue;
-            }
-            ++replaced_count;
+        auto it = seen_hashes.find(hash);
+        if (it == seen_hashes.end()) {
+            seen_hashes[hash] = filepath;  // первый 
+            continue;
         }
+        const fs::path& original = it->second;
+
+        // замена: link(tmp) + rename(tmp, filepath)
+        string tmp = filepath.string() + ".tmp.dedup";
+
+        if (::link(original.c_str(), tmp.c_str()) != 0) {
+            cerr << "link failed: " << filepath << endl;
+            continue;
+        }
+        if (::rename(tmp.c_str(), filepath.c_str()) != 0) {
+            ::unlink(tmp.c_str());
+            cerr << "rename failed: " << filepath << endl;
+            continue;
+        }
+        ++replaced_count;
     }
 
     cout << "\nЗаменено дубликатов на жесткие ссылки: "
