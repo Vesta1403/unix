@@ -1,0 +1,22 @@
+/mnt/d/unix/lab4$ ls
+ api   docker-compose.yml   test   test.txt   worker
+/mnt/d/unix/lab4/worker$ ls
+Dockerfile  main.cpp
+/mnt/d/unix/lab4/api$ ls
+Dockerfile  main.cpp
+/mnt/d/unix/lab4/test$ ls
+text1.txt  text2.txt  text3.txt
+
+curl -X POST localhost:8000/analyze -H 'Content-Type: application/json' -d '{"file":"text1.txt"}'
+mnt/d/unix/lab4$ curl localhost:8000/result/ab8f5470
+{"task_id":"ab8f5470","status":"done","stats":{"words":398,"chars":4475,"elapsed_ms":6.56782}}
+
+:/mnt/d/unix/lab4$ curl -X POST localhost:8000/analyze -H 'Content-Type: application/json' -d '{"file":"text2.txt"}'
+{"task_id":"f5752d27","status":"pending"}
+/mnt/d/unix/lab4$ curl localhost:8000/result/f5752d27
+{"task_id":"f5752d27","status":"done","stats":{"words":80,"chars":941,"elapsed_ms":4.53152}}
+
+/mnt/d/unix/lab4$ curl -X POcurl -X POST localhost:8000/analyze -H 'Content-Type: application/json' -d '{"file":"text3.txt"}'
+{"task_id":"963d9fd3","status":"pending"}
+curl localhost:8000/result/963d9fd3
+{"task_id":"963d9fd3","status":"done","stats":{"words":59020,"chars":393920,"elapsed_ms":40.9214}}
