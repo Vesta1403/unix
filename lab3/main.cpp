@@ -60,8 +60,6 @@ void deduplicate_directory(const fs::path& target_dir) {
 
     vector<fs::path> candidates;
 
-    cout << "Сканирование директории: " << target_dir << endl;
-
     for (const auto& entry : fs::recursive_directory_iterator(
              target_dir, fs::directory_options::skip_permission_denied)) {
         
@@ -85,7 +83,7 @@ void deduplicate_directory(const fs::path& target_dir) {
         }
         const fs::path& original = it->second;
 
-        // замена: link(tmp) + rename(tmp, filepath)
+        
         string tmp = filepath.string() + ".tmp.dedup";
 
         if (::link(original.c_str(), tmp.c_str()) != 0) {
