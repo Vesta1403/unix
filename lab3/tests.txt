@@ -1,0 +1,18 @@
+find test -type f -exec stat -c '%i %h %s %n' {} \; | sort -k4
+1407374884522751 1 4 test/file1.txt
+281474977680128 1 4 test/file2.txt
+281474977680129 1 4 test/file3.txt
+281474977680130 1 4 test/file4.txt
+
+./dedup test
+Сканирование директории: "test"
+Заменено: "test/file2.txt" -> "test/file1.txt"
+Заменено: "test/file3.txt" -> "test/file1.txt"
+
+Заменено дубликатов на жесткие ссылки: 2
+
+find test -type f -exec stat -c '%i %h %s %n' {} \; | sort -k4
+1407374884522751 3 4 test/file1.txt
+1407374884522751 3 4 test/file2.txt
+1407374884522751 3 4 test/file3.txt
+281474977680130 1 4 test/file4.txt
